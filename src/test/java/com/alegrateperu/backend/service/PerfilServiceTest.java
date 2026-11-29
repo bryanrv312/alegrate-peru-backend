@@ -7,6 +7,7 @@ import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.exception.BusinessException;
 import com.alegrateperu.backend.mapper.PerfilMapper;
 import com.alegrateperu.backend.repository.PerfilRepository;
+import com.alegrateperu.backend.service.impl.PerfilServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,7 +32,7 @@ class PerfilServiceTest {
     private PerfilMapper perfilMapper;
 
     @InjectMocks
-    private PerfilService perfilService;
+    private PerfilServiceImpl perfilService;
 
     @Test
     void createNormalizesNombreAndSaves() {

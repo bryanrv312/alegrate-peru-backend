@@ -8,6 +8,7 @@ import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.mapper.UsuarioMapper;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
+import com.alegrateperu.backend.service.impl.UsuarioServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -38,7 +39,7 @@ class UsuarioServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks
-    private UsuarioService usuarioService;
+    private UsuarioServiceImpl usuarioService;
 
     @Test
     void createEncodesPasswordAndAssignsPerfil() {
