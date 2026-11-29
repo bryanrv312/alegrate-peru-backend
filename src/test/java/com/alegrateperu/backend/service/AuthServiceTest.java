@@ -9,6 +9,7 @@ import com.alegrateperu.backend.exception.BusinessException;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.JwtService;
+import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,7 +46,7 @@ class AuthServiceTest {
     private AuthenticationManager authenticationManager;
 
     @InjectMocks
-    private AuthService authService;
+    private AuthServiceImpl authService;
 
     @Test
     void registerAssignsDefaultUsuarioPerfilWhenNotProvided() {
