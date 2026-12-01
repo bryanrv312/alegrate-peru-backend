@@ -18,21 +18,31 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (perfilRepository.count() == 0) {
-            Perfil admin = Perfil.builder()
-                    .nombre("ADMIN")
-                    .descripcion("Administrador del sistema con acceso total")
-                    .activo(true)
-                    .build();
+        List<Perfil> perfilesBase = List.of(
+                Perfil.builder()
+                        .nombre("ADMIN")
+                        .descripcion("Administrador del sistema con acceso operativo y de configuración")
+                        .activo(true)
+                        .build(),
+                Perfil.builder()
+                        .nombre("USUARIO")
+                        .descripcion("Usuario estándar del sistema")
+                        .activo(true)
+                        .build(),
+                Perfil.builder()
+                        .nombre("SUPERADMIN")
+                        .descripcion("Superadministrador con control total del sistema y gestión de administradores")
+                        .activo(true)
+                        .build()
+        );
 
-            Perfil usuario = Perfil.builder()
-                    .nombre("USUARIO")
-                    .descripcion("Usuario estándar del sistema")
-                    .activo(true)
-                    .build();
+        perfilesBase.forEach(this::ensurePerfilExists);
+    }
 
-            perfilRepository.saveAll(List.of(admin, usuario));
-            log.info("Perfiles iniciales creados: ADMIN y USUARIO");
+    private void ensurePerfilExists(Perfil perfil) {
+        if (!perfilRepository.existsByNombre(perfil.getNombre())) {
+            perfilRepository.save(perfil);
+            log.info("Perfil inicial creado: {}", perfil.getNombre());
         }
     }
 }
