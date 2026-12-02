@@ -12,6 +12,8 @@ import java.util.Optional;
 
 public interface DonacionRepository extends JpaRepository<Donacion, Long> {
 
+    Optional<Donacion> findByCodigoPublico(String codigoPublico);
+
     List<Donacion> findTop10ByCausaIdAndEstadoOrderByFechaCreacionDesc(Long causaId, EstadoDonacion estado);
 
     List<Donacion> findByUsuarioIdOrCorreoDonanteIgnoreCaseOrderByFechaCreacionDesc(Long usuarioId, String correo);
@@ -25,4 +27,21 @@ public interface DonacionRepository extends JpaRepository<Donacion, Long> {
     );
 
     long countByCausaIdAndEstado(Long causaId, EstadoDonacion estado);
+
+    boolean existsByCausaId(Long causaId);
+
+    @Query("""
+            SELECT d FROM Donacion d
+            LEFT JOIN FETCH d.causa c
+            LEFT JOIN FETCH d.usuario u
+            WHERE (:usuarioId IS NULL OR u.id = :usuarioId)
+              AND (:causaId IS NULL OR c.id = :causaId)
+              AND (:estado IS NULL OR d.estado = :estado)
+            ORDER BY d.fechaCreacion DESC
+            """)
+    List<Donacion> findAllFiltered(
+            @Param("usuarioId") Long usuarioId,
+            @Param("causaId") Long causaId,
+            @Param("estado") EstadoDonacion estado
+    );
 }

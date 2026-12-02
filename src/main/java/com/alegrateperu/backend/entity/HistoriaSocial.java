@@ -68,6 +68,9 @@ public class HistoriaSocial {
     @Column(name = "url_multimedia", length = 500)
     private String urlMultimedia;
 
+    @Column(name = "url_miniatura", length = 500)
+    private String urlMiniatura;
+
     @Column(name = "etiqueta_vistas", length = 50)
     private String etiquetaVistas;
 

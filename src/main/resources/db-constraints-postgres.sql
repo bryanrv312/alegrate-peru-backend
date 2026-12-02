@@ -40,6 +40,11 @@ BEGIN
         ALTER TABLE donaciones ADD CONSTRAINT chk_donaciones_monto_pen_pos CHECK (monto_equivalente_pen > 0);
     END IF;
 
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_donaciones_telefono_9_digitos') THEN
+        ALTER TABLE donaciones ADD CONSTRAINT chk_donaciones_telefono_9_digitos
+            CHECK (telefono_donante IS NULL OR telefono_donante ~ '^[0-9]{9}$');
+    END IF;
+
     -- Reclamaciones
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_reclamaciones_monto_no_neg') THEN
         ALTER TABLE reclamaciones ADD CONSTRAINT chk_reclamaciones_monto_no_neg

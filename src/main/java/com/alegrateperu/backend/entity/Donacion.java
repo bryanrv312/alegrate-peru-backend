@@ -64,6 +64,9 @@ public class Donacion {
     @Column(name = "correo_donante", nullable = false, length = 150)
     private String correoDonante;
 
+    @Column(name = "telefono_donante", length = 9)
+    private String telefonoDonante;
+
     @Column(length = 500)
     private String mensaje;
 
@@ -88,6 +91,9 @@ public class Donacion {
     @Enumerated(EnumType.STRING)
     @Column(name = "metodo_pago_visible", nullable = false, length = 30)
     private MetodoPagoVisible metodoPagoVisible;
+
+    @Column(name = "url_comprobante", length = 500)
+    private String urlComprobante;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)

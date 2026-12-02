@@ -80,6 +80,9 @@ public class Causa {
     @Column(name = "desglose_meta", nullable = false, columnDefinition = "jsonb")
     private List<DesgloseMetaItem> desgloseMeta = new ArrayList<>();
 
+    @Column(name = "url_imagen_portada", length = 500)
+    private String urlImagenPortada;
+
     @Column(name = "meta_soles", nullable = false, precision = 12, scale = 2)
     private BigDecimal metaSoles;
 
