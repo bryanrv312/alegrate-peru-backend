@@ -6,15 +6,18 @@ import com.alegrateperu.backend.dto.RegisterRequest;
 import com.alegrateperu.backend.entity.Perfil;
 import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.exception.BusinessException;
+import com.alegrateperu.backend.exception.ResourceNotFoundException;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.JwtService;
 import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,7 +27,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,7 +55,7 @@ class AuthServiceTest {
     private AuthServiceImpl authService;
 
     @Test
-    void registerAssignsDefaultUsuarioPerfilWhenNotProvided() {
+    void registerAssignsFixedUsuarioPerfilAndNeverQueriesOtherRoles() {
         RegisterRequest request = RegisterRequest.builder()
                 .nombre("Ana")
                 .email("ana@example.com")
@@ -74,6 +80,15 @@ class AuthServiceTest {
 
         AuthResponse response = authService.register(request);
 
+        ArgumentCaptor<Usuario> usuarioCaptor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepository).save(usuarioCaptor.capture());
+        assertEquals("USUARIO", usuarioCaptor.getValue().getPerfil().getNombre());
+
+        verify(perfilRepository).findByNombre("USUARIO");
+        verify(perfilRepository, never()).findById(anyLong());
+        verify(perfilRepository, never()).findByNombre("ADMIN");
+        verify(perfilRepository, never()).findByNombre("SUPERADMIN");
+
         assertEquals("jwt-token", response.getToken());
         assertEquals("Bearer", response.getTipo());
         assertEquals("USUARIO", response.getPerfil());
@@ -81,7 +96,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerThrowsWhenEmailAlreadyExists() {
+    void registerThrowsConflictWhenEmailAlreadyExists() {
         RegisterRequest request = RegisterRequest.builder()
                 .nombre("Ana")
                 .email("ana@example.com")
@@ -90,7 +105,41 @@ class AuthServiceTest {
 
         when(usuarioRepository.existsByEmail("ana@example.com")).thenReturn(true);
 
+        BusinessException exception = assertThrows(BusinessException.class, () -> authService.register(request));
+        assertEquals(HttpStatus.CONFLICT, exception.getStatus());
+        verifyNoInteractions(perfilRepository);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void registerThrowsWhenUsuarioPerfilIsInactive() {
+        RegisterRequest request = RegisterRequest.builder()
+                .nombre("Ana")
+                .email("ana@example.com")
+                .password("secret123")
+                .build();
+
+        Perfil perfilInactivo = Perfil.builder().id(2L).nombre("USUARIO").activo(false).build();
+        when(usuarioRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(perfilRepository.findByNombre("USUARIO")).thenReturn(Optional.of(perfilInactivo));
+
         assertThrows(BusinessException.class, () -> authService.register(request));
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void registerThrowsWhenUsuarioPerfilDoesNotExist() {
+        RegisterRequest request = RegisterRequest.builder()
+                .nombre("Ana")
+                .email("ana@example.com")
+                .password("secret123")
+                .build();
+
+        when(usuarioRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(perfilRepository.findByNombre("USUARIO")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> authService.register(request));
+        verify(usuarioRepository, never()).save(any());
     }
 
     @Test

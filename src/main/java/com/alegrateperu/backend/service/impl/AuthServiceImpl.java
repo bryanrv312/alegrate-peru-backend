@@ -32,7 +32,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
 
     /**
-     * Registra un nuevo usuario asignándole el perfil indicado o USUARIO por defecto.
+     * Registra un nuevo usuario asignándole obligatoriamente el perfil fijo USUARIO.
      */
     @Override
     @Transactional
@@ -41,9 +41,9 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("El email ya se encuentra registrado", HttpStatus.CONFLICT);
         }
 
-        Perfil perfil = resolvePerfil(request);
+        Perfil perfil = resolveDefaultUsuarioPerfil();
         if (!Boolean.TRUE.equals(perfil.getActivo())) {
-            throw new BusinessException("El perfil seleccionado no está activo");
+            throw new BusinessException("El perfil USUARIO no está activo");
         }
 
         Usuario usuario = Usuario.builder()
@@ -77,20 +77,10 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(usuario, jwtToken);
     }
 
-    private Perfil resolvePerfil(RegisterRequest request) {
-        if (request.getIdPerfil() != null) {
-            return perfilRepository.findById(request.getIdPerfil())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Perfil no encontrado con id: " + request.getIdPerfil()));
-        }
-
-        String perfilNombre = (request.getPerfil() != null && !request.getPerfil().isBlank())
-                ? request.getPerfil().trim().toUpperCase()
-                : DEFAULT_PERFIL_NOMBRE;
-
-        return perfilRepository.findByNombre(perfilNombre)
+    private Perfil resolveDefaultUsuarioPerfil() {
+        return perfilRepository.findByNombre(DEFAULT_PERFIL_NOMBRE)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Perfil no encontrado con nombre: " + perfilNombre));
+                        "Perfil no encontrado con nombre: " + DEFAULT_PERFIL_NOMBRE));
     }
 
     private AuthResponse buildAuthResponse(Usuario usuario, String jwtToken) {

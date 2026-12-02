@@ -11,6 +11,8 @@ public interface ReclamacionRepository extends JpaRepository<Reclamacion, Long> 
 
     Optional<Reclamacion> findByCodigoHoja(String codigoHoja);
 
+    Optional<Reclamacion> findTopByCodigoHojaStartingWithOrderByCodigoHojaDesc(String prefix);
+
     List<Reclamacion> findByEstadoOrderByFechaCreacionDesc(EstadoReclamo estado);
 
     List<Reclamacion> findAllByOrderByFechaCreacionDesc();

@@ -23,6 +23,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UsuarioServiceImpl implements UsuarioService {
 
+    private static final String PERFIL_SUPERADMIN = "SUPERADMIN";
+
     private final UsuarioRepository usuarioRepository;
     private final PerfilRepository perfilRepository;
     private final UsuarioMapper usuarioMapper;
@@ -31,23 +33,30 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public List<UsuarioResponse> findAll() {
-        return usuarioMapper.toResponseList(usuarioRepository.findAll());
+        List<Usuario> visibles = usuarioRepository.findAll().stream()
+                .filter(usuario -> !isSuperadmin(usuario.getPerfil()))
+                .toList();
+        return usuarioMapper.toResponseList(visibles);
     }
 
     @Override
     @Transactional(readOnly = true)
     public UsuarioResponse findById(Long id) {
-        return usuarioMapper.toResponse(getUsuarioOrThrow(id));
+        Usuario usuario = getUsuarioOrThrow(id);
+        assertNotSuperadmin(usuario.getPerfil());
+        return usuarioMapper.toResponse(usuario);
     }
 
     @Override
     @Transactional
     public UsuarioResponse create(UsuarioRequest request) {
+        Perfil perfil = getPerfilOrThrow(request.getIdPerfil());
+        assertNotSuperadmin(perfil);
+
         if (usuarioRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException("El email ya se encuentra registrado", HttpStatus.CONFLICT);
         }
 
-        Perfil perfil = getPerfilOrThrow(request.getIdPerfil());
         Usuario usuario = usuarioMapper.toEntity(request);
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         usuario.setPerfil(perfil);
@@ -59,13 +68,16 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public UsuarioResponse update(Long id, UsuarioUpdateRequest request) {
         Usuario existing = getUsuarioOrThrow(id);
+        assertNotSuperadmin(existing.getPerfil());
+
+        Perfil perfil = getPerfilOrThrow(request.getIdPerfil());
+        assertNotSuperadmin(perfil);
 
         if (!existing.getEmail().equalsIgnoreCase(request.getEmail())
                 && usuarioRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException("El email ya se encuentra registrado", HttpStatus.CONFLICT);
         }
 
-        Perfil perfil = getPerfilOrThrow(request.getIdPerfil());
         existing.setNombre(request.getNombre());
         existing.setEmail(request.getEmail());
         existing.setPerfil(perfil);
@@ -84,6 +96,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     public void delete(Long id) {
         Usuario existing = getUsuarioOrThrow(id);
+        assertNotSuperadmin(existing.getPerfil());
         usuarioRepository.delete(existing);
     }
 
@@ -95,5 +108,15 @@ public class UsuarioServiceImpl implements UsuarioService {
     private Perfil getPerfilOrThrow(Long idPerfil) {
         return perfilRepository.findById(idPerfil)
                 .orElseThrow(() -> new ResourceNotFoundException("Perfil no encontrado con id: " + idPerfil));
+    }
+
+    private boolean isSuperadmin(Perfil perfil) {
+        return perfil != null && PERFIL_SUPERADMIN.equalsIgnoreCase(perfil.getNombre());
+    }
+
+    private void assertNotSuperadmin(Perfil perfil) {
+        if (isSuperadmin(perfil)) {
+            throw new BusinessException("Operación no permitida sobre perfil SUPERADMIN", HttpStatus.FORBIDDEN);
+        }
     }
 }

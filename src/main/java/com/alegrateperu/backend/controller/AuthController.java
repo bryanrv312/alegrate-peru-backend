@@ -24,7 +24,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    @Operation(summary = "Registrar nuevo usuario", description = "Registra un usuario y asigna el perfil USUARIO por defecto si no se especifica")
+    @Operation(summary = "Registrar nuevo usuario", description = "Registra un usuario asignándole obligatoriamente el perfil USUARIO")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
