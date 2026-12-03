@@ -10,6 +10,8 @@ import com.alegrateperu.backend.repository.CausaRepository;
 import com.alegrateperu.backend.repository.HistoriaSocialRepository;
 import com.alegrateperu.backend.service.HistoriaSocialService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ public class HistoriaSocialServiceImpl implements HistoriaSocialService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "historiasPublicas", key = "#causaId")
     public List<HistoriaCausaResponse> findPublicByCausa(Long causaId) {
         ensureCausaExists(causaId);
         return historiaSocialMapper.toResponseList(
@@ -44,6 +47,7 @@ public class HistoriaSocialServiceImpl implements HistoriaSocialService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "historiasPublicas", allEntries = true)
     public HistoriaCausaResponse create(Long causaId, HistoriaCausaRequest request) {
         Causa causa = getCausaOrThrow(causaId);
 
@@ -64,6 +68,7 @@ public class HistoriaSocialServiceImpl implements HistoriaSocialService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "historiasPublicas", allEntries = true)
     public HistoriaCausaResponse update(Long causaId, Long historiaId, HistoriaCausaRequest request) {
         HistoriaSocial existing = getHistoriaByCausaOrThrow(causaId, historiaId);
 
@@ -92,6 +97,7 @@ public class HistoriaSocialServiceImpl implements HistoriaSocialService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "historiasPublicas", allEntries = true)
     public void delete(Long causaId, Long historiaId) {
         HistoriaSocial existing = getHistoriaByCausaOrThrow(causaId, historiaId);
         historiaSocialRepository.delete(existing);

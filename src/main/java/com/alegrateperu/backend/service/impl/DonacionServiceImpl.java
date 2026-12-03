@@ -19,6 +19,8 @@ import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.SecurityUtils;
 import com.alegrateperu.backend.service.DonacionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -45,6 +47,7 @@ public class DonacionServiceImpl implements DonacionService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"donacionesPublicas", "causaActiva"}, allEntries = true)
     public DonacionResponse create(DonacionCreateRequest request) {
         Usuario usuarioAsociado = resolveAuthenticatedDonante();
 
@@ -89,6 +92,7 @@ public class DonacionServiceImpl implements DonacionService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "donacionesPublicas", key = "#causaId")
     public List<DonacionPublicResponse> getPublicRecientesByCausa(Long causaId) {
         if (!causaRepository.existsById(causaId)) {
             throw new ResourceNotFoundException("Causa no encontrada con id: " + causaId);
@@ -121,6 +125,7 @@ public class DonacionServiceImpl implements DonacionService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"donacionesPublicas", "causaActiva"}, allEntries = true)
     public DonacionResponse updateEstado(Long id, DonacionEstadoRequest request) {
         EstadoDonacion nuevoEstado = request.getEstado();
         if (nuevoEstado != EstadoDonacion.COMPLETADA && nuevoEstado != EstadoDonacion.FALLIDA) {
