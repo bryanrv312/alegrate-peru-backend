@@ -1,0 +1,65 @@
+# ==============================================================================
+# Stack aislado para Alégrate Perú Backend (NO toca otros proyectos de la VPS)
+# Ubicación sugerida en VPS: /home/jhoe/alegrate-peru-backend
+# ==============================================================================
+
+services:
+  alegrate-db:
+    image: postgres:18-alpine
+    container_name: alegrate-peru-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-alegrate_peru_db}
+      POSTGRES_USER: ${DB_USERNAME:-alegrate_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - alegrate_pgdata:/var/lib/postgresql/data
+    networks:
+      - alegrate_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-alegrate_user} -d ${DB_NAME:-alegrate_peru_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  alegrate-api:
+    image: ghcr.io/bryanrv312/alegrate-peru-backend:latest
+    container_name: alegrate-peru-api
+    restart: unless-stopped
+    depends_on:
+      alegrate-db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://alegrate-db:5432/${DB_NAME:-alegrate_peru_db}
+      DB_USERNAME: ${DB_USERNAME:-alegrate_user}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      # Solo escuchando en localhost de la VPS para exponerlo por Cloudflare Tunnel / Nginx
+      - "127.0.0.1:8085:8080"
+    labels:
+      # Watchtower SOLO actualizará este contenedor específico
+      - "com.centurylinklabs.watchtower.enable=true"
+    networks:
+      - alegrate_net
+
+  alegrate-watchtower:
+    image: containrrr/watchtower:latest
+    container_name: alegrate-peru-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Monta las credenciales de docker login (ghcr.io) si el repo es privado
+      - ${HOME}/.docker/config.json:/config.json:ro
+    command: --label-enable --interval 60 --cleanup
+    networks:
+      - alegrate_net
+
+volumes:
+  alegrate_pgdata:
+    name: alegrate_peru_pgdata
+
+networks:
+  alegrate_net:
+    name: alegrate_peru_net
+    driver: bridge

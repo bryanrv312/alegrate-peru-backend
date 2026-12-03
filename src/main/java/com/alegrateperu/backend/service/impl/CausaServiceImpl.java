@@ -13,6 +13,8 @@ import com.alegrateperu.backend.repository.CausaRepository;
 import com.alegrateperu.backend.repository.DonacionRepository;
 import com.alegrateperu.backend.service.CausaService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable("causaActiva")
     public CausaResponse getCausaActiva() {
         Causa causa = causaRepository.findFirstByEstado(EstadoCausa.ACTIVA)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe una causa activa en este momento"));
@@ -42,6 +45,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable("causasHistorial")
     public List<CausaResponse> getHistorial() {
         List<Causa> historial = causaRepository.findByEstadoInOrderByFinalizaEnDesc(
                 List.of(EstadoCausa.COMPLETADA, EstadoCausa.ARCHIVADA)
@@ -61,6 +65,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"causaActiva", "causasHistorial", "historiasPublicas", "donacionesPublicas"}, allEntries = true)
     public CausaResponse create(CausaRequest request) {
         validateFechasYMeta(request);
         String slugNormalizado = normalizeSlug(request.getSlug());
@@ -82,6 +87,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"causaActiva", "causasHistorial", "historiasPublicas", "donacionesPublicas"}, allEntries = true)
     public CausaResponse update(Long id, CausaRequest request) {
         validateFechasYMeta(request);
         Causa existing = getCausaOrThrow(id);
@@ -121,6 +127,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"causaActiva", "causasHistorial", "historiasPublicas", "donacionesPublicas"}, allEntries = true)
     public CausaResponse updateEstado(Long id, CausaEstadoRequest request) {
         Causa existing = getCausaOrThrow(id);
         assertSingleActiveCausa(request.getEstado(), existing.getEstado());
@@ -130,6 +137,7 @@ public class CausaServiceImpl implements CausaService {
 
     @Override
     @Transactional
+    @CacheEvict(value = {"causaActiva", "causasHistorial", "historiasPublicas", "donacionesPublicas"}, allEntries = true)
     public void delete(Long id) {
         Causa existing = getCausaOrThrow(id);
         if (donacionRepository.existsByCausaId(id)) {
