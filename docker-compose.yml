@@ -1,66 +1,41 @@
 # ==============================================================================
-# Stack aislado para Alégrate Perú Backend (NO toca otros proyectos de la VPS)
-# Ubicación sugerida en VPS: /home/jhoe/alegrate-peru-backend
+# Stack aislado para Alégrate Perú Backend (conectado al Supabase de la VPS)
+# Ubicación en VPS: /opt/alegrate-peru-backend
 # ==============================================================================
 
 services:
-  alegrate-db:
-    image: postgres:18-alpine
-    container_name: alegrate-peru-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_NAME:-alegrate_peru_db}
-      POSTGRES_USER: ${DB_USERNAME:-alegrate_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - alegrate_pgdata:/var/lib/postgresql/data
-    networks:
-      - alegrate_net
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-alegrate_user} -d ${DB_NAME:-alegrate_peru_db}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   alegrate-api:
     image: ghcr.io/bryanrv312/alegrate-peru-backend:latest
     container_name: alegrate-peru-api
     restart: unless-stopped
-    depends_on:
-      alegrate-db:
-        condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://alegrate-db:5432/${DB_NAME:-alegrate_peru_db}
-      DB_USERNAME: ${DB_USERNAME:-alegrate_user}
+      DB_URL: ${DB_URL:-jdbc:postgresql://supabase-db:5432/postgres}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
       DB_PASSWORD: ${DB_PASSWORD}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-none}
       JWT_SECRET: ${JWT_SECRET}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://alegrate-peru.pages.dev,http://localhost:3000}
     ports:
-      # Solo escuchando en localhost de la VPS para exponerlo por Cloudflare Tunnel / Nginx
+      # Solo escuchando en localhost de la VPS para exponerlo por Cloudflare Tunnel
       - "127.0.0.1:8085:8080"
     labels:
       # Watchtower SOLO actualizará este contenedor específico
       - "com.centurylinklabs.watchtower.enable=true"
     networks:
-      - alegrate_net
+      - supabase_default
 
   alegrate-watchtower:
     image: containrrr/watchtower:latest
     container_name: alegrate-peru-watchtower
     restart: unless-stopped
+    environment:
+      DOCKER_API_VERSION: "1.44"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      # Monta las credenciales de docker login (ghcr.io) si el repo es privado
-      - ${HOME}/.docker/config.json:/config.json:ro
     command: --label-enable --interval 60 --cleanup
     networks:
-      - alegrate_net
-
-volumes:
-  alegrate_pgdata:
-    name: alegrate_peru_pgdata
+      - supabase_default
 
 networks:
-  alegrate_net:
-    name: alegrate_peru_net
-    driver: bridge
+  supabase_default:
+    external: true
