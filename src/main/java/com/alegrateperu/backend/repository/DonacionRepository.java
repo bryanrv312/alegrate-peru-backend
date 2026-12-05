@@ -14,7 +14,7 @@ public interface DonacionRepository extends JpaRepository<Donacion, Long> {
 
     Optional<Donacion> findByCodigoPublico(String codigoPublico);
 
-    List<Donacion> findTop10ByCausaIdAndEstadoOrderByFechaCreacionDesc(Long causaId, EstadoDonacion estado);
+    List<Donacion> findTop20ByCausaIdAndEstadoOrderByPagadoEnDescFechaCreacionDesc(Long causaId, EstadoDonacion estado);
 
     List<Donacion> findByUsuarioIdOrCorreoDonanteIgnoreCaseOrderByFechaCreacionDesc(Long usuarioId, String correo);
 

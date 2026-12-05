@@ -98,7 +98,7 @@ public class DonacionServiceImpl implements DonacionService {
             throw new ResourceNotFoundException("Causa no encontrada con id: " + causaId);
         }
         return donacionMapper.toPublicResponseList(
-                donacionRepository.findTop10ByCausaIdAndEstadoOrderByFechaCreacionDesc(causaId, EstadoDonacion.COMPLETADA)
+                donacionRepository.findTop20ByCausaIdAndEstadoOrderByPagadoEnDescFechaCreacionDesc(causaId, EstadoDonacion.COMPLETADA)
         );
     }
 

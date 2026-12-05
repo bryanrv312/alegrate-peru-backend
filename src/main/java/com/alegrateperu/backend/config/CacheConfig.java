@@ -25,9 +25,9 @@ public class CacheConfig {
     }
 
     /**
-     * Limpia el caché en memoria cada 60 segundos por si se edita algo directo en la BD.
+     * Limpia el caché en memoria cada 10 segundos por si se edita algo directo en la BD.
      */
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 10000)
     @CacheEvict(
             value = {"causaActiva", "causasHistorial", "historiasPublicas", "donacionesPublicas"},
             allEntries = true

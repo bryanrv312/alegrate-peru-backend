@@ -40,7 +40,7 @@ public class DonacionController {
     }
 
     @GetMapping("/causas/{causaId}/donaciones")
-    @Operation(summary = "Listar últimos aportes públicos por causa", description = "Retorna las últimas 10 donaciones completadas enmascarando donantes anónimos")
+    @Operation(summary = "Listar últimos aportes públicos por causa", description = "Retorna las últimas 20 donaciones completadas enmascarando donantes anónimos")
     public ResponseEntity<List<DonacionPublicResponse>> getPublicRecientesByCausa(@PathVariable Long causaId) {
         return ResponseEntity.ok(donacionService.getPublicRecientesByCausa(causaId));
     }

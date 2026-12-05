@@ -157,7 +157,7 @@ class DonacionServiceImplTest {
                 .build();
 
         when(causaRepository.existsById(1L)).thenReturn(true);
-        when(donacionRepository.findTop10ByCausaIdAndEstadoOrderByFechaCreacionDesc(1L, EstadoDonacion.COMPLETADA))
+        when(donacionRepository.findTop20ByCausaIdAndEstadoOrderByPagadoEnDescFechaCreacionDesc(1L, EstadoDonacion.COMPLETADA))
                 .thenReturn(List.of(anon));
         when(donacionMapper.toPublicResponseList(List.of(anon))).thenReturn(List.of(
                 DonacionPublicResponse.builder().codigoPublico("uuid-1").nombreDonante("Donante anónimo").esAnonimo(true).build()
