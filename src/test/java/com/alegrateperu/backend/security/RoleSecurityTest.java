@@ -31,6 +31,8 @@ import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(
@@ -47,7 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class})
 @TestPropertySource(properties = {
         "jwt.secret=QWxlZ3JhdGVQZXJ1U2VjcmV0S2V5Rm9ySnd0VG9rZW5HZW5lcmF0aW9uMjAyNkJhc2U2NA==",
-        "jwt.expiration=3600000"
+        "jwt.expiration=3600000",
+        "cors.allowed-origins=http://localhost:3000, https://alegrateperu.org"
 })
 class RoleSecurityTest {
 
@@ -89,6 +92,21 @@ class RoleSecurityTest {
         mockMvc.perform(get("/api/causas/historial")).andExpect(status().isOk());
         mockMvc.perform(get("/api/causas/1/historias")).andExpect(status().isOk());
         mockMvc.perform(get("/api/causas/1/donaciones")).andExpect(status().isOk());
+    }
+
+    @Test
+    void corsAllowsConfiguredOriginsAndBlocksUnknownOrigins() throws Exception {
+        mockMvc.perform(options("/api/causas/activa")
+                        .header("Origin", "https://alegrateperu.org")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://alegrateperu.org"));
+
+        mockMvc.perform(options("/api/causas/activa")
+                        .header("Origin", "https://no-autorizado.com")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test

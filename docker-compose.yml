@@ -34,6 +34,7 @@ services:
       DB_USERNAME: ${DB_USERNAME:-alegrate_user}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
     ports:
       # Solo escuchando en localhost de la VPS para exponerlo por Cloudflare Tunnel / Nginx
       - "127.0.0.1:8085:8080"
