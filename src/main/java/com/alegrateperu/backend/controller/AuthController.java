@@ -1,6 +1,7 @@
 package com.alegrateperu.backend.controller;
 
 import com.alegrateperu.backend.dto.AuthResponse;
+import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
 import com.alegrateperu.backend.service.AuthService;
@@ -33,5 +34,11 @@ public class AuthController {
     @Operation(summary = "Iniciar sesión", description = "Autentica credenciales y devuelve un token JWT")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Continuar con Google", description = "Valida credenciales OAuth de Google, registra si no existe con perfil USUARIO y emite JWT")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@RequestBody GoogleAuthRequest request) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request));
     }
 }

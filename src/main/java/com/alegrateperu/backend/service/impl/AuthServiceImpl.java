@@ -1,6 +1,7 @@
 package com.alegrateperu.backend.service.impl;
 
 import com.alegrateperu.backend.dto.AuthResponse;
+import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
 import com.alegrateperu.backend.entity.Perfil;
@@ -9,6 +10,7 @@ import com.alegrateperu.backend.exception.BusinessException;
 import com.alegrateperu.backend.exception.ResourceNotFoundException;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
+import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
 import com.alegrateperu.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     /**
      * Registra un nuevo usuario asignándole obligatoriamente el perfil fijo USUARIO.
@@ -72,6 +77,39 @@ public class AuthServiceImpl implements AuthService {
 
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + request.getEmail()));
+
+        String jwtToken = jwtService.generateToken(usuario);
+        return buildAuthResponse(usuario, jwtToken);
+    }
+
+    /**
+     * Valida credenciales OAuth de Google, crea la cuenta si es la primera vez y emite un JWT propio.
+     */
+    @Override
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
+        GoogleTokenVerifier.GoogleUserInfo googleUser = googleTokenVerifier.verify(request);
+
+        Usuario usuario = usuarioRepository.findByEmail(googleUser.email())
+                .orElseGet(() -> {
+                    Perfil perfil = resolveDefaultUsuarioPerfil();
+                    if (!Boolean.TRUE.equals(perfil.getActivo())) {
+                        throw new BusinessException("El perfil USUARIO no está activo");
+                    }
+                    String randomSecret = UUID.randomUUID().toString() + UUID.randomUUID();
+                    Usuario nuevo = Usuario.builder()
+                            .nombre(googleUser.name())
+                            .email(googleUser.email())
+                            .password(passwordEncoder.encode(randomSecret))
+                            .activo(true)
+                            .perfil(perfil)
+                            .build();
+                    return usuarioRepository.save(nuevo);
+                });
+
+        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+            throw new BusinessException("Tu cuenta está desactivada.", HttpStatus.FORBIDDEN);
+        }
 
         String jwtToken = jwtService.generateToken(usuario);
         return buildAuthResponse(usuario, jwtToken);

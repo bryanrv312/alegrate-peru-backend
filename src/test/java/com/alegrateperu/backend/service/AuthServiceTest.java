@@ -1,6 +1,7 @@
 package com.alegrateperu.backend.service;
 
 import com.alegrateperu.backend.dto.AuthResponse;
+import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
 import com.alegrateperu.backend.entity.Perfil;
@@ -9,6 +10,7 @@ import com.alegrateperu.backend.exception.BusinessException;
 import com.alegrateperu.backend.exception.ResourceNotFoundException;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
+import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
 import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,9 @@ class AuthServiceTest {
 
     @Mock
     private AuthenticationManager authenticationManager;
+
+    @Mock
+    private GoogleTokenVerifier googleTokenVerifier;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -163,5 +168,30 @@ class AuthServiceTest {
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
         assertEquals("jwt-token", response.getToken());
         assertEquals("ADMIN", response.getPerfil());
+    }
+
+    @Test
+    void loginWithGoogleRejectsDisabledAccount() {
+        Perfil perfil = Perfil.builder().id(2L).nombre("USUARIO").activo(true).build();
+        Usuario disabledUser = Usuario.builder()
+                .id(7L)
+                .nombre("Inactivo")
+                .email("off@gmail.com")
+                .password("encoded")
+                .activo(false)
+                .perfil(perfil)
+                .build();
+
+        when(googleTokenVerifier.verify(any())).thenReturn(
+                new GoogleTokenVerifier.GoogleUserInfo("off@gmail.com", "Inactivo", "sub-off")
+        );
+        when(usuarioRepository.findByEmail("off@gmail.com")).thenReturn(Optional.of(disabledUser));
+
+        BusinessException ex = assertThrows(
+                BusinessException.class,
+                () -> authService.loginWithGoogle(GoogleAuthRequest.builder().accessToken("tok").build())
+        );
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        verify(jwtService, never()).generateToken(any());
     }
 }

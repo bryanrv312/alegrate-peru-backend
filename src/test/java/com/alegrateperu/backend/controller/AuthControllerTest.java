@@ -5,6 +5,7 @@ import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.exception.GlobalExceptionHandler;
 import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
+import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
 import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +50,9 @@ class AuthControllerTest {
     @Mock
     private AuthenticationManager authenticationManager;
 
+    @Mock
+    private GoogleTokenVerifier googleTokenVerifier;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -58,7 +62,8 @@ class AuthControllerTest {
                 perfilRepository,
                 passwordEncoder,
                 jwtService,
-                authenticationManager
+                authenticationManager,
+                googleTokenVerifier
         );
         AuthController authController = new AuthController(authService);
 
@@ -128,5 +133,39 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.validationErrors.password").exists());
+    }
+
+    @Test
+    void googleLoginCreatesNewUsuarioAndReturnsJwt() throws Exception {
+        Perfil perfilUsuario = Perfil.builder().id(2L).nombre("USUARIO").activo(true).build();
+        Usuario savedUsuario = Usuario.builder()
+                .id(20L)
+                .nombre("Camila Google")
+                .email("camila.google@gmail.com")
+                .password("encoded")
+                .activo(true)
+                .perfil(perfilUsuario)
+                .build();
+
+        when(googleTokenVerifier.verify(any())).thenReturn(
+                new GoogleTokenVerifier.GoogleUserInfo("camila.google@gmail.com", "Camila Google", "sub-123")
+        );
+        when(usuarioRepository.findByEmail("camila.google@gmail.com")).thenReturn(Optional.empty());
+        when(perfilRepository.findByNombre("USUARIO")).thenReturn(Optional.of(perfilUsuario));
+        when(passwordEncoder.encode(any())).thenReturn("encoded");
+        when(usuarioRepository.save(any(Usuario.class))).thenReturn(savedUsuario);
+        when(jwtService.generateToken(savedUsuario)).thenReturn("google-jwt");
+
+        mockMvc.perform(post("/api/auth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "accessToken": "ya29.mock-access-token"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("google-jwt"))
+                .andExpect(jsonPath("$.email").value("camila.google@gmail.com"))
+                .andExpect(jsonPath("$.perfil").value("USUARIO"));
     }
 }
