@@ -4,6 +4,7 @@ import com.alegrateperu.backend.dto.AuthResponse;
 import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
+import com.alegrateperu.backend.dto.SupabaseAuthRequest;
 import com.alegrateperu.backend.entity.Perfil;
 import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.exception.BusinessException;
@@ -12,6 +13,7 @@ import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
+import com.alegrateperu.backend.security.SupabaseTokenVerifier;
 import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,6 +57,9 @@ class AuthServiceTest {
 
     @Mock
     private GoogleTokenVerifier googleTokenVerifier;
+
+    @Mock
+    private SupabaseTokenVerifier supabaseTokenVerifier;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -193,5 +198,34 @@ class AuthServiceTest {
         );
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
         verify(jwtService, never()).generateToken(any());
+    }
+
+    @Test
+    void loginWithSupabaseCreatesUsuarioAndReturnsJwt() {
+        Perfil perfil = Perfil.builder().id(2L).nombre("USUARIO").activo(true).build();
+        Usuario savedUser = Usuario.builder()
+                .id(31L)
+                .nombre("Lucia Verificada")
+                .email("lucia@alegrateperu.com")
+                .password("encoded")
+                .activo(true)
+                .perfil(perfil)
+                .build();
+
+        when(supabaseTokenVerifier.verify("supa-token", "Lucia Verificada"))
+                .thenReturn(new SupabaseTokenVerifier.SupabaseUserInfo("lucia@alegrateperu.com", "Lucia Verificada"));
+        when(usuarioRepository.findByEmail("lucia@alegrateperu.com")).thenReturn(Optional.empty());
+        when(perfilRepository.findByNombre("USUARIO")).thenReturn(Optional.of(perfil));
+        when(passwordEncoder.encode(any())).thenReturn("encoded");
+        when(usuarioRepository.save(any(Usuario.class))).thenReturn(savedUser);
+        when(jwtService.generateToken(savedUser)).thenReturn("supa-backend-jwt");
+
+        AuthResponse response = authService.loginWithSupabase(
+                SupabaseAuthRequest.builder().accessToken("supa-token").nombre("Lucia Verificada").build()
+        );
+
+        assertEquals("supa-backend-jwt", response.getToken());
+        assertEquals("lucia@alegrateperu.com", response.getEmail());
+        assertEquals("USUARIO", response.getPerfil());
     }
 }

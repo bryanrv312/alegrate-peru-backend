@@ -4,6 +4,7 @@ import com.alegrateperu.backend.dto.AuthResponse;
 import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
+import com.alegrateperu.backend.dto.SupabaseAuthRequest;
 import com.alegrateperu.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,5 +41,11 @@ public class AuthController {
     @Operation(summary = "Continuar con Google", description = "Valida credenciales OAuth de Google, registra si no existe con perfil USUARIO y emite JWT")
     public ResponseEntity<AuthResponse> loginWithGoogle(@RequestBody GoogleAuthRequest request) {
         return ResponseEntity.ok(authService.loginWithGoogle(request));
+    }
+
+    @PostMapping("/supabase")
+    @Operation(summary = "Autenticar con sesión de Supabase", description = "Valida un access_token confirmado en Supabase Auth, registra si no existe con perfil USUARIO y emite JWT")
+    public ResponseEntity<AuthResponse> loginWithSupabase(@Valid @RequestBody SupabaseAuthRequest request) {
+        return ResponseEntity.ok(authService.loginWithSupabase(request));
     }
 }

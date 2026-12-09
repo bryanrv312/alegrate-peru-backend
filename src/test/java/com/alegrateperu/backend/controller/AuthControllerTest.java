@@ -7,6 +7,7 @@ import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
+import com.alegrateperu.backend.security.SupabaseTokenVerifier;
 import com.alegrateperu.backend.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,9 @@ class AuthControllerTest {
     @Mock
     private GoogleTokenVerifier googleTokenVerifier;
 
+    @Mock
+    private SupabaseTokenVerifier supabaseTokenVerifier;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -63,7 +67,8 @@ class AuthControllerTest {
                 passwordEncoder,
                 jwtService,
                 authenticationManager,
-                googleTokenVerifier
+                googleTokenVerifier,
+                supabaseTokenVerifier
         );
         AuthController authController = new AuthController(authService);
 
@@ -166,6 +171,41 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").value("google-jwt"))
                 .andExpect(jsonPath("$.email").value("camila.google@gmail.com"))
+                .andExpect(jsonPath("$.perfil").value("USUARIO"));
+    }
+
+    @Test
+    void supabaseLoginCreatesNewUsuarioAndReturnsJwt() throws Exception {
+        Perfil perfilUsuario = Perfil.builder().id(2L).nombre("USUARIO").activo(true).build();
+        Usuario savedUsuario = Usuario.builder()
+                .id(21L)
+                .nombre("Mateo Supabase")
+                .email("mateo@gmail.com")
+                .password("encoded")
+                .activo(true)
+                .perfil(perfilUsuario)
+                .build();
+
+        when(supabaseTokenVerifier.verify("supa-access-token", "Mateo Supabase")).thenReturn(
+                new SupabaseTokenVerifier.SupabaseUserInfo("mateo@gmail.com", "Mateo Supabase")
+        );
+        when(usuarioRepository.findByEmail("mateo@gmail.com")).thenReturn(Optional.empty());
+        when(perfilRepository.findByNombre("USUARIO")).thenReturn(Optional.of(perfilUsuario));
+        when(passwordEncoder.encode(any())).thenReturn("encoded");
+        when(usuarioRepository.save(any(Usuario.class))).thenReturn(savedUsuario);
+        when(jwtService.generateToken(savedUsuario)).thenReturn("supa-jwt");
+
+        mockMvc.perform(post("/api/auth/supabase")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "accessToken": "supa-access-token",
+                                  "nombre": "Mateo Supabase"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("supa-jwt"))
+                .andExpect(jsonPath("$.email").value("mateo@gmail.com"))
                 .andExpect(jsonPath("$.perfil").value("USUARIO"));
     }
 }

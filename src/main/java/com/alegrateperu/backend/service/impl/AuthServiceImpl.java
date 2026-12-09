@@ -4,6 +4,7 @@ import com.alegrateperu.backend.dto.AuthResponse;
 import com.alegrateperu.backend.dto.GoogleAuthRequest;
 import com.alegrateperu.backend.dto.LoginRequest;
 import com.alegrateperu.backend.dto.RegisterRequest;
+import com.alegrateperu.backend.dto.SupabaseAuthRequest;
 import com.alegrateperu.backend.entity.Perfil;
 import com.alegrateperu.backend.entity.Usuario;
 import com.alegrateperu.backend.exception.BusinessException;
@@ -12,6 +13,7 @@ import com.alegrateperu.backend.repository.PerfilRepository;
 import com.alegrateperu.backend.repository.UsuarioRepository;
 import com.alegrateperu.backend.security.GoogleTokenVerifier;
 import com.alegrateperu.backend.security.JwtService;
+import com.alegrateperu.backend.security.SupabaseTokenVerifier;
 import com.alegrateperu.backend.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -35,6 +37,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final SupabaseTokenVerifier supabaseTokenVerifier;
 
     /**
      * Registra un nuevo usuario asignándole obligatoriamente el perfil fijo USUARIO.
@@ -89,8 +92,22 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
         GoogleTokenVerifier.GoogleUserInfo googleUser = googleTokenVerifier.verify(request);
+        return issueExternalUserToken(googleUser.email(), googleUser.name());
+    }
 
-        Usuario usuario = usuarioRepository.findByEmail(googleUser.email())
+    /**
+     * Valida una sesión verificada de Supabase Auth (OTP confirmado o OAuth) y emite un JWT propio.
+     */
+    @Override
+    @Transactional
+    public AuthResponse loginWithSupabase(SupabaseAuthRequest request) {
+        SupabaseTokenVerifier.SupabaseUserInfo supabaseUser =
+                supabaseTokenVerifier.verify(request.getAccessToken(), request.getNombre());
+        return issueExternalUserToken(supabaseUser.email(), supabaseUser.name());
+    }
+
+    private AuthResponse issueExternalUserToken(String email, String name) {
+        Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseGet(() -> {
                     Perfil perfil = resolveDefaultUsuarioPerfil();
                     if (!Boolean.TRUE.equals(perfil.getActivo())) {
@@ -98,8 +115,8 @@ public class AuthServiceImpl implements AuthService {
                     }
                     String randomSecret = UUID.randomUUID().toString() + UUID.randomUUID();
                     Usuario nuevo = Usuario.builder()
-                            .nombre(googleUser.name())
-                            .email(googleUser.email())
+                            .nombre(name)
+                            .email(email)
                             .password(passwordEncoder.encode(randomSecret))
                             .activo(true)
                             .perfil(perfil)
