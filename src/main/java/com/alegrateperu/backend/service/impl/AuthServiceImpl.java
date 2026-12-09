@@ -106,6 +106,15 @@ public class AuthServiceImpl implements AuthService {
         return issueExternalUserToken(supabaseUser.email(), supabaseUser.name());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean emailExists(String email) {
+        if (email == null || email.isBlank()) {
+            return false;
+        }
+        return usuarioRepository.existsByEmail(email.trim().toLowerCase());
+    }
+
     private AuthResponse issueExternalUserToken(String email, String name) {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseGet(() -> {

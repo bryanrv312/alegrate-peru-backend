@@ -15,4 +15,6 @@ public interface AuthService {
     AuthResponse loginWithGoogle(GoogleAuthRequest request);
 
     AuthResponse loginWithSupabase(SupabaseAuthRequest request);
+
+    boolean emailExists(String email);
 }

@@ -12,10 +12,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -47,5 +51,11 @@ public class AuthController {
     @Operation(summary = "Autenticar con sesión de Supabase", description = "Valida un access_token confirmado en Supabase Auth, registra si no existe con perfil USUARIO y emite JWT")
     public ResponseEntity<AuthResponse> loginWithSupabase(@Valid @RequestBody SupabaseAuthRequest request) {
         return ResponseEntity.ok(authService.loginWithSupabase(request));
+    }
+
+    @GetMapping("/exists")
+    @Operation(summary = "Verificar si un correo está registrado", description = "Comprueba si un correo electrónico ya está asociado a una cuenta")
+    public ResponseEntity<Map<String, Boolean>> checkEmailExists(@RequestParam String email) {
+        return ResponseEntity.ok(Map.of("exists", authService.emailExists(email)));
     }
 }
