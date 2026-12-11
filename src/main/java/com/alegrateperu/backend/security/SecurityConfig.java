@@ -64,8 +64,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/donaciones",
-                                "/api/reclamaciones"
+                                "/api/reclamaciones",
+                                "/api/visitas"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/visitas/resumen"
+                        ).hasAuthority("SUPERADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
